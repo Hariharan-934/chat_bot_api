@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/admin.css" />
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-topbar">
+      <div>
+        <h1>Admin Panel</h1>
+        <p>Manage users and chat history</p>
+      </div>
+      <div class="top-actions">
+        <button id="refresh-btn" type="button">Refresh</button>
+        <button id="back-btn" type="button">Back To Chat</button>
+      </div>
+    </header>
+
+    <section class="admin-grid">
+      <section class="card users-card">
+        <h2>Users</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Messages</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card history-card">
+        <h2 id="history-title">History</h2>
+        <div id="history-box" class="history-box"></div>
+        <div class="history-actions">
+          <button id="clear-user-history-btn" type="button" disabled>Clear Selected User History</button>
+        </div>
+      </section>
+    </section>
+
+    <p id="status" class="status"></p>
+  </main>
+
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

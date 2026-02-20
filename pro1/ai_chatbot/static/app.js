@@ -7,6 +7,7 @@ const statusEl = document.getElementById("status");
 const authPanel = document.getElementById("auth-panel");
 const userPanel = document.getElementById("user-panel");
 const sideActions = document.getElementById("side-actions");
+const adminPanelBtn = document.getElementById("admin-panel-btn");
 const usernameLabel = document.getElementById("username-label");
 const logoutBtn = document.getElementById("logout-btn");
 const clearHistoryBtn = document.getElementById("clear-history-btn");
@@ -73,10 +74,12 @@ function setAuthUI(user) {
 
   if (loggedIn) {
     usernameLabel.textContent = `@${user.username}`;
+    adminPanelBtn.classList.toggle("hidden", !user.is_admin);
     messageInput.disabled = false;
     sendBtn.disabled = false;
   } else {
     usernameLabel.textContent = "";
+    adminPanelBtn.classList.add("hidden");
     messageInput.disabled = true;
     sendBtn.disabled = true;
     resetChat();
@@ -270,6 +273,10 @@ sidebarOpenBtn.addEventListener("click", () => {
 
 sidebarCloseBtn.addEventListener("click", () => {
   setSidebarOpen(false);
+});
+
+adminPanelBtn.addEventListener("click", () => {
+  window.location.href = "/admin";
 });
 
 setAuthUI(null);

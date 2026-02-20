@@ -19,6 +19,8 @@ load_dotenv(BASE_DIR / ".env")
 HF_API_KEY = os.getenv("HF_API_KEY", "")
 HF_MODEL = os.getenv("HF_MODEL", "meta-llama/Llama-3.1-8B-Instruct")
 HF_BASE_URL = os.getenv("HF_BASE_URL", "https://router.huggingface.co/v1")
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin12345")
 SYSTEM_PROMPT = os.getenv(
     "SYSTEM_PROMPT",
     "You are a concise, helpful AI assistant.",
@@ -46,6 +48,7 @@ class ChatResponse(BaseModel):
 
 class AuthResponse(BaseModel):
     username: str
+    is_admin: bool
 
 
 def utc_now() -> str:
@@ -67,10 +70,14 @@ def init_db() -> None:
                 username TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
                 salt TEXT NOT NULL,
+                is_admin INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             )
             """
         )
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "is_admin" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS sessions (
@@ -96,6 +103,27 @@ def init_db() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_messages_user_id ON messages(user_id)")
 
 
+def ensure_default_admin() -> None:
+    username = ADMIN_USERNAME.strip().lower()
+    password = ADMIN_PASSWORD
+    if not username or len(password) < 6:
+        return
+
+    with get_db() as conn:
+        existing = conn.execute("SELECT id, is_admin FROM users WHERE username = ?", (username,)).fetchone()
+        if existing:
+            if existing["is_admin"] == 0:
+                conn.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (existing["id"],))
+            return
+
+        salt = secrets.token_hex(16)
+        password_hash = hash_password(password, salt)
+        conn.execute(
+            "INSERT INTO users(username, password_hash, salt, is_admin, created_at) VALUES (?, ?, ?, 1, ?)",
+            (username, password_hash, salt, utc_now()),
+        )
+
+
 def hash_password(password: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120000).hex()
 
@@ -117,6 +145,7 @@ def get_user_by_token(token: str | None) -> sqlite3.Row | None:
         return conn.execute(
             """
             SELECT u.id, u.username
+                 , u.is_admin
             FROM users u
             JOIN sessions s ON s.user_id = u.id
             WHERE s.token = ?
@@ -130,6 +159,13 @@ def get_current_user(request: Request) -> sqlite3.Row:
     user = get_user_by_token(token)
     if not user:
         raise HTTPException(status_code=401, detail="Please log in")
+    return user
+
+
+def require_admin(request: Request) -> sqlite3.Row:
+    user = get_current_user(request)
+    if user["is_admin"] != 1:
+        raise HTTPException(status_code=403, detail="Admin access required")
     return user
 
 
@@ -171,11 +207,17 @@ def normalize_credentials(payload: Credentials) -> tuple[str, str]:
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+    ensure_default_admin()
 
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
     return templates.TemplateResponse("index.html", {"request": request, "model": HF_MODEL})
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse("admin.html", {"request": request})
 
 
 @app.post("/api/auth/register", response_model=AuthResponse)
@@ -187,16 +229,18 @@ def register(payload: Credentials, response: Response) -> AuthResponse:
     try:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO users(username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)",
+                "INSERT INTO users(username, password_hash, salt, is_admin, created_at) VALUES (?, ?, ?, 0, ?)",
                 (username, password_hash, salt, utc_now()),
             )
-            user_id = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()["id"]
+            row = conn.execute("SELECT id, is_admin FROM users WHERE username = ?", (username,)).fetchone()
+            user_id = row["id"]
+            is_admin = row["is_admin"] == 1
     except sqlite3.IntegrityError as exc:
         raise HTTPException(status_code=409, detail="Username already exists") from exc
 
     token = create_session(user_id)
     set_session_cookie(response, token)
-    return AuthResponse(username=username)
+    return AuthResponse(username=username, is_admin=is_admin)
 
 
 @app.post("/api/auth/login", response_model=AuthResponse)
@@ -204,7 +248,7 @@ def login(payload: Credentials, response: Response) -> AuthResponse:
     username, password = normalize_credentials(payload)
     with get_db() as conn:
         row = conn.execute(
-            "SELECT id, username, password_hash, salt FROM users WHERE username = ?",
+            "SELECT id, username, password_hash, salt, is_admin FROM users WHERE username = ?",
             (username,),
         ).fetchone()
 
@@ -216,7 +260,7 @@ def login(payload: Credentials, response: Response) -> AuthResponse:
 
     token = create_session(row["id"])
     set_session_cookie(response, token)
-    return AuthResponse(username=row["username"])
+    return AuthResponse(username=row["username"], is_admin=row["is_admin"] == 1)
 
 
 @app.post("/api/auth/logout")
@@ -232,7 +276,74 @@ def logout(request: Request, response: Response) -> dict[str, str]:
 @app.get("/api/auth/me", response_model=AuthResponse)
 def me(request: Request) -> AuthResponse:
     user = get_current_user(request)
-    return AuthResponse(username=user["username"])
+    return AuthResponse(username=user["username"], is_admin=user["is_admin"] == 1)
+
+
+@app.get("/api/admin/users")
+def admin_users(request: Request) -> dict[str, list[dict[str, object]]]:
+    require_admin(request)
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT u.id, u.username, u.is_admin, u.created_at, COUNT(m.id) AS message_count
+            FROM users u
+            LEFT JOIN messages m ON m.user_id = u.id
+            GROUP BY u.id
+            ORDER BY u.created_at DESC
+            """
+        ).fetchall()
+
+    users = [
+        {
+            "id": row["id"],
+            "username": row["username"],
+            "is_admin": row["is_admin"] == 1,
+            "created_at": row["created_at"],
+            "message_count": row["message_count"],
+        }
+        for row in rows
+    ]
+    return {"users": users}
+
+
+@app.get("/api/admin/history/{user_id}")
+def admin_user_history(user_id: int, request: Request) -> dict[str, object]:
+    require_admin(request)
+    with get_db() as conn:
+        user = conn.execute(
+            "SELECT id, username, is_admin, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        messages = conn.execute(
+            "SELECT role, content, created_at FROM messages WHERE user_id = ? ORDER BY id ASC LIMIT 1000",
+            (user_id,),
+        ).fetchall()
+
+    return {
+        "user": {
+            "id": user["id"],
+            "username": user["username"],
+            "is_admin": user["is_admin"] == 1,
+            "created_at": user["created_at"],
+        },
+        "messages": [
+            {"role": row["role"], "content": row["content"], "created_at": row["created_at"]}
+            for row in messages
+        ],
+    }
+
+
+@app.post("/api/admin/history/{user_id}/clear")
+def admin_clear_user_history(user_id: int, request: Request) -> dict[str, str]:
+    require_admin(request)
+    with get_db() as conn:
+        user = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        conn.execute("DELETE FROM messages WHERE user_id = ?", (user_id,))
+    return {"status": "ok"}
 
 
 @app.get("/api/history")

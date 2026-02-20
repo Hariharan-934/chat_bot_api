@@ -4,6 +4,7 @@ This app now includes:
 - User registration and login
 - Cookie-based sessions
 - Persistent chat history per user (SQLite)
+- Admin panel for viewing users and managing any user's chat history
 
 ## 1) One-time key setup (automated)
 
@@ -44,3 +45,5 @@ Open http://127.0.0.1:8000
 - User and chat data are stored in `pro1\ai_chatbot\chatbot.db`.
 - Use the **Clear History** button to remove your own stored messages.
 - Default API endpoint is Hugging Face router: `https://router.huggingface.co/v1`.
+- Admin UI is at `/admin`.
+- Admin account is bootstrapped from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`.
