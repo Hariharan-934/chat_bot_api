@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual env
+env1/
+.venv/
+venv/
+
+# Local secrets and runtime data
+pro1/ai_chatbot/.env
+pro1/ai_chatbot/chatbot.db
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
