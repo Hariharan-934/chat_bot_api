@@ -22,23 +22,24 @@
         <div id="user-panel" class="user-panel hidden">
           <span id="username-label"></span>
         </div>
-        <section id="auth-panel" class="auth-panel">
-          <form id="login-form" class="auth-card">
-            <h3>Login</h3>
-            <input id="login-username" type="text" placeholder="Username" required />
-            <input id="login-password" type="password" placeholder="Password" required />
-            <button type="submit">Login</button>
-          </form>
-          <form id="register-form" class="auth-card hidden">
-            <h3>Register</h3>
-            <input id="register-username" type="text" placeholder="Username" required />
-            <input id="register-password" type="password" placeholder="Password" required />
-            <button type="submit">Create Account</button>
-          </form>
-          <div class="auth-switch">
-            <button id="show-login-btn" type="button" class="switch-btn active">Log in</button>
-            <button id="show-register-btn" type="button" class="switch-btn">Sign up</button>
+        <section id="conversation-panel" class="conversation-panel hidden">
+          <div class="conversation-head">
+            <h3>Conversations</h3>
+            <button id="new-conversation-btn" type="button" class="icon-btn" aria-label="New conversation" title="New conversation">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M11 5h2v14h-2zM5 11h14v2H5z"></path>
+              </svg>
+            </button>
           </div>
+          <div class="search-row">
+            <input id="history-search-input" type="text" placeholder="Search in chat..." />
+            <button id="history-search-btn" type="button" class="icon-btn" aria-label="Search history" title="Search history">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M15.5 14h-.8l-.3-.3a6 6 0 1 0-.7.7l.3.3v.8L20 21l1-1-5.5-6zM10 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"></path>
+              </svg>
+            </button>
+          </div>
+          <ul id="conversation-list" class="conversation-list"></ul>
         </section>
         <div id="side-actions" class="side-actions hidden">
           <button id="admin-panel-btn" type="button">Admin Panel</button>
@@ -61,6 +62,37 @@
           <span id="theme-toggle-label">Dark</span>
         </button>
       </header>
+
+      <section id="auth-panel" class="auth-main">
+        <div class="auth-main-card">
+          <h2>Welcome Back</h2>
+          <p>Log in or create an account to start chatting.</p>
+          <form id="login-form" class="auth-card">
+            <h3>Login</h3>
+            <input id="login-username" type="text" placeholder="Username" required />
+            <input id="login-password" type="password" placeholder="Password" required />
+            <button type="submit">Login</button>
+            <button id="go-register-btn" type="button" class="link-btn">Create account</button>
+            <button id="go-forgot-btn" type="button" class="link-btn">Forgot password</button>
+          </form>
+          <form id="register-form" class="auth-card hidden">
+            <h3>Register</h3>
+            <input id="register-username" type="text" placeholder="Username" required />
+            <input id="register-password" type="password" placeholder="Password" required />
+            <button type="submit">Create Account</button>
+            <button id="go-login-btn" type="button" class="link-btn">Back to login</button>
+          </form>
+          <form id="forgot-form" class="auth-card hidden">
+            <h3>Reset Password</h3>
+            <input id="forgot-username" type="text" placeholder="Username" required />
+            <button type="submit">Get Reset Token</button>
+            <input id="reset-token" type="text" placeholder="Reset token" />
+            <input id="reset-password" type="password" placeholder="New password" />
+            <button id="reset-password-btn" type="button">Reset Password</button>
+            <button id="go-login-from-forgot-btn" type="button" class="link-btn">Back to login</button>
+          </form>
+        </div>
+      </section>
 
       <section id="chat" class="chat-window" aria-live="polite"></section>
 

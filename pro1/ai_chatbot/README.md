@@ -2,9 +2,13 @@
 
 This app now includes:
 - User registration and login
+- Password reset (token-based)
 - Cookie-based sessions
 - Persistent chat history per user (SQLite)
+- Conversation management (create/switch/rename/delete)
+- History search within a conversation
 - Admin panel for viewing users and managing any user's chat history
+- Admin analytics (totals, 7-day activity, top users, avg latency)
 
 ## 1) One-time key setup (automated)
 
@@ -47,3 +51,4 @@ Open http://127.0.0.1:8000
 - Default API endpoint is Hugging Face router: `https://router.huggingface.co/v1`.
 - Admin UI is at `/admin`.
 - Admin account is bootstrapped from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`.
+- Password reset token is returned by the API for local/demo use; in production, send this token via email instead.

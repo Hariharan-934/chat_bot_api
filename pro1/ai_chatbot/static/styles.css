@@ -247,6 +247,119 @@ body {
   flex: 1 1 auto;
 }
 
+.conversation-panel {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+}
+
+.conversation-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.conversation-head h3 {
+  margin: 0;
+  font-family: "Space Grotesk", "DM Sans", sans-serif;
+  font-size: 0.95rem;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.conversation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 210px;
+  overflow: auto;
+}
+
+.conversation-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.conversation-title-btn {
+  text-align: left;
+  background: var(--panel-strong);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+.conversation-item.active .conversation-title-btn {
+  border-color: var(--brand);
+}
+
+.mini-btn {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.auth-main {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.auth-main-card {
+  width: min(560px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.auth-main-card h2 {
+  margin: 0;
+  font-family: "Space Grotesk", "DM Sans", sans-serif;
+}
+
+.auth-main-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
 .auth-switch {
   display: inline-flex;
   gap: 8px;
@@ -465,6 +578,20 @@ button:disabled {
   transform: none;
 }
 
+.link-btn {
+  background: transparent;
+  color: var(--brand);
+  border: 1px solid transparent;
+  padding: 6px 4px;
+  justify-self: start;
+}
+
+.link-btn:hover {
+  transform: none;
+  text-decoration: underline;
+  filter: none;
+}
+
 .status {
   min-height: 1.2em;
   margin: 0;
@@ -584,6 +711,14 @@ button:disabled {
   }
 
   .user-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-main-card {
+    padding: 14px;
+  }
+
+  .search-row {
     grid-template-columns: 1fr;
   }
 }

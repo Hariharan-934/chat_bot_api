@@ -5,6 +5,12 @@ const clearHistoryBtn = document.getElementById("clear-user-history-btn");
 const statusEl = document.getElementById("status");
 const refreshBtn = document.getElementById("refresh-btn");
 const backBtn = document.getElementById("back-btn");
+const metricUsers = document.getElementById("metric-users");
+const metricMessages = document.getElementById("metric-messages");
+const metricActiveUsers = document.getElementById("metric-active-users");
+const metricLatency = document.getElementById("metric-latency");
+const dailyList = document.getElementById("daily-list");
+const topUsersList = document.getElementById("top-users-list");
 
 let selectedUserId = null;
 
@@ -76,6 +82,43 @@ async function loadUsers() {
   renderUsers(data.users);
 }
 
+function renderAnalytics(data) {
+  const totals = data.totals || {};
+  metricUsers.textContent = String(totals.users ?? 0);
+  metricMessages.textContent = String(totals.messages ?? 0);
+  metricActiveUsers.textContent = String(totals.active_24h_users ?? 0);
+  metricLatency.textContent = `${totals.avg_latency_ms ?? 0} ms`;
+
+  dailyList.innerHTML = "";
+  for (const row of data.daily_activity || []) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${row.day}</span><span>${row.total}</span>`;
+    dailyList.appendChild(li);
+  }
+  if (!dailyList.children.length) {
+    const li = document.createElement("li");
+    li.innerHTML = "<span>No activity</span><span>0</span>";
+    dailyList.appendChild(li);
+  }
+
+  topUsersList.innerHTML = "";
+  for (const row of data.top_users || []) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>@${row.username}</span><span>${row.message_count}</span>`;
+    topUsersList.appendChild(li);
+  }
+  if (!topUsersList.children.length) {
+    const li = document.createElement("li");
+    li.innerHTML = "<span>No users</span><span>0</span>";
+    topUsersList.appendChild(li);
+  }
+}
+
+async function loadAnalytics() {
+  const data = await api("/api/admin/analytics");
+  renderAnalytics(data);
+}
+
 async function loadUserHistory(userId, username) {
   const data = await api(`/api/admin/history/${userId}`);
   selectedUserId = userId;
@@ -92,6 +135,7 @@ clearHistoryBtn.addEventListener("click", async () => {
     await api(`/api/admin/history/${selectedUserId}/clear`, { method: "POST", body: "{}" });
     await loadUserHistory(selectedUserId, historyTitle.textContent.replace("History: ", ""));
     await loadUsers();
+    await loadAnalytics();
     setStatus("History cleared");
   } catch (error) {
     setStatus(error.message);
@@ -101,6 +145,7 @@ clearHistoryBtn.addEventListener("click", async () => {
 refreshBtn.addEventListener("click", async () => {
   try {
     await loadUsers();
+    await loadAnalytics();
     setStatus("Refreshed");
   } catch (error) {
     setStatus(error.message);
@@ -118,6 +163,7 @@ backBtn.addEventListener("click", () => {
       throw new Error("Admin access required");
     }
     await loadUsers();
+    await loadAnalytics();
     setStatus("");
   } catch (error) {
     setStatus(error.message);
